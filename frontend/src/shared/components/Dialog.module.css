@@ -1,0 +1,38 @@
+.dialog {
+  width: min(480px, calc(100vw - 2 * var(--space-4)));
+  max-height: calc(100dvh - 2 * var(--space-4));
+  padding: var(--space-6);
+  overflow-y: auto;
+  background: var(--surface);
+  border: 0;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+  color: var(--text);
+}
+
+.dialog::backdrop {
+  background: oklch(28% 0.03 275 / 0.45);
+}
+
+.title {
+  margin-bottom: var(--space-6);
+  font-size: var(--text-xl);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+/* Outside a form, which has its own spacing. */
+.dialog > .actions {
+  margin-top: var(--space-6);
+}
+
+@media (max-width: 599px) {
+  .actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}

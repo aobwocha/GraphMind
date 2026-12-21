@@ -1,433 +1,133 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
+import { Button } from "../../../shared/components/Button";
+import { Dialog } from "../../../shared/components/Dialog";
+import dialogStyles from "../../../shared/components/Dialog.module.css";
+import { GraphStatus } from "../../../shared/components/GraphStatus";
 import { Navbar } from "../../../shared/components/NavbarComponent";
+import { Notice } from "../../../shared/components/Notice";
+import { linkedNodes, useGraph } from "../../../shared/hooks/useGraph";
+import { AddNodeDialog } from "../components/AddNodeDialog";
 import GraphComponent from "../components/GraphComponent";
-import { apiClient } from "../../../shared/helpers/api/client";
+import { NodePanel } from "../components/NodePanel";
 import styles from "../styles/GraphPage.module.css";
-import authStyles from "../../../shared/components/AuthFormComponent.module.css";
 
 function GraphPage() {
-  const [showAddNodeForm, setShowAddNodeForm] = useState(false);
-  const [newNodeTitle, setNewNodeTitle] = useState("");
-  const [newNodeNotes, setNewNodeNotes] = useState("");
-  const [graphData, setGraphData] = useState({ nodes: [], links: [] });
-  const [selectedLinkIds, setSelectedLinkIds] = useState([]);
-  const [selectedNodeId, setSelectedNodeId] = useState(null);
+  const { graph, status, load, addNode, deleteNode } = useGraph();
+  const [selectedId, setSelectedId] = useState(null);
+  const [openDialog, setOpenDialog] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const [notice, setNotice] = useState("");
 
-  const fetchGraphData = useCallback(async () => {
+  const selected = graph.nodes.find((node) => node.id === selectedId);
+  const hasNodes = status === "ready" && graph.nodes.length > 0;
+
+  function select(id) {
+    setNotice("");
+    setSelectedId(id);
+  }
+
+  function closePanel() {
+    setSelectedId(null);
+    document.getElementById(`node-${selectedId}`)?.focus();
+  }
+
+  async function handleAdd(input) {
+    const { node, failedLinks } = await addNode(input);
+    setOpenDialog(null);
+    select(node.id);
+    if (failedLinks > 0) {
+      setNotice(
+        `The node was added, but ${failedLinks} of its ${input.linkIds.length} links could not be saved.`
+      );
+    }
+  }
+
+  async function handleDelete() {
+    setDeleting(true);
+    setDeleteError("");
     try {
-      const query = `
-        query {
-          searchNodes(titleQuery: "") {
-            id
-            title
-            description
-            connections {
-              relationship {
-                id
-                type
-                notes
-                from { id }
-                to { id }
-              }
-              node {
-                id
-                title
-                description
-              }
-            }
-          }
-        }
-      `;
-      const res = await apiClient.post("/graphql", { query });
-      if (res.data.errors) {
-        console.error("Failed to fetch graph data:", res.data.errors);
-        return;
-      }
-      const nodesRaw = res.data.data.searchNodes;
-      const nodes = nodesRaw.map((node) => ({
-        id: node.id,
-        title: node.title,
-        description: node.description,
-      }));
-      const links = [];
-      nodesRaw.forEach((node) => {
-        node.connections.forEach((conn) => {
-          const reverseLinkExists = links.some(
-            (l) => l.source === conn.node.id && l.target === node.id
-          );
-          if (!reverseLinkExists) {
-            links.push({
-              source: conn.relationship.from.id,
-              target: conn.relationship.to.id,
-              type: conn.relationship.type,
-              notes: conn.relationship.notes,
-            });
-          }
-        });
-      });
-      setGraphData({ nodes, links });
+      await deleteNode(selectedId);
+      setOpenDialog(null);
+      select(null);
     } catch (error) {
-      console.error("Failed to fetch graph data:", error);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchGraphData();
-  }, [fetchGraphData]);
-
-  async function handleAddNode(e) {
-    e.preventDefault();
-    try {
-      const mutationString = `
-        mutation AddNode($title: String!, $description: String!) {
-          addNode(input: { title: $title, description: $description }) {
-            id
-            title
-            description
-          }
-        }
-      `;
-      const variables = { title: newNodeTitle, description: newNodeNotes };
-      const response = await apiClient.post("/graphql", {
-        query: mutationString,
-        variables,
-      });
-
-      const confirmationData = response.data;
-      if (confirmationData.errors) {
-        console.error("GraphQL Errors:", confirmationData.errors);
-        alert("Error creating node. See console for details.");
-        return;
-      }
-
-      const newNode = confirmationData.data.addNode;
-      let newLinks = [];
-
-      if (selectedLinkIds.length > 0) {
-        const linkMutation = `
-          mutation LinkNodes($fromId: ID!, $toId: ID!, $type: RelationshipType!) {
-            linkNodes(input: { fromNodeId: $fromId, toNodeId: $toId, type: $type }) {
-              id
-            }
-          }
-        `;
-        for (const toId of selectedLinkIds) {
-          try {
-            await apiClient.post("/graphql", {
-              query: linkMutation,
-              variables: { fromId: newNode.id, toId: toId, type: "RELATED_TO" },
-            });
-          } catch (linkError) {
-            console.error(`Failed to link to node ${toId}:`, linkError);
-          }
-        }
-        newLinks = selectedLinkIds.map((toId) => ({
-          source: newNode.id,
-          target: toId,
-          type: "RELATED_TO",
-          notes: "",
-        }));
-      }
-
-      setGraphData((prevData) => ({
-        nodes: [...prevData.nodes, newNode],
-        links: [...prevData.links, ...newLinks],
-      }));
-
-      alert(`New node created with ID: ${newNode.id}`);
-      console.log("Success:", confirmationData.data);
-
-      setShowAddNodeForm(false);
-      setNewNodeTitle("");
-      setNewNodeNotes("");
-      setSelectedLinkIds([]);
-    } catch (error) {
-      console.error("Network or API call error:", error);
-      alert("A network error occurred. Please try again.");
+      console.error("Failed to delete the node:", error);
+      setDeleteError("The node was not deleted. Check your connection and try again.");
+    } finally {
+      setDeleting(false);
     }
   }
 
-  function toggleSelectLink(id) {
-    setSelectedLinkIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
-  }
-
-  function handleSelectChange(e) {
-    const options = Array.from(e.target.options || []);
-    const selected = options.filter((o) => o.selected).map((o) => o.value);
-    setSelectedLinkIds(selected);
-  }
-
-  function handleNodeClick(id) {
-    setSelectedNodeId(id);
-  }
-
-  function resolveId(val) {
-    return val && typeof val === "object" ? val.id : val;
-  }
-
-  const selectedNode = selectedNodeId
-    ? graphData.nodes.find((n) => n.id === selectedNodeId)
-    : null;
-
-  const selectedNodeLinkedNodes = (() => {
-    if (!selectedNodeId) return [];
-    const neighborIdSet = new Set();
-    for (const l of graphData.links) {
-      const s = resolveId(l.source);
-      const t = resolveId(l.target);
-      if (s === selectedNodeId && t !== selectedNodeId) neighborIdSet.add(t);
-      if (t === selectedNodeId && s !== selectedNodeId) neighborIdSet.add(s);
-    }
-    const neighbors = [];
-    for (const id of neighborIdSet) {
-      const node = graphData.nodes.find((n) => n.id === id) || {
-        id,
-        title: id,
-      };
-      neighbors.push(node);
-    }
-    return neighbors;
-  })();
-
-  async function handleDeleteNode(id) {
-    if (!id) return;
-    const ok = window.confirm(
-      `Delete node "${
-        graphData.nodes.find((n) => n.id === id)?.title || id
-      }"? This will remove all its links.`
-    );
-    if (!ok) return;
-    try {
-      const mutation = `mutation DeleteNode($id: ID!) { deleteNode(id: $id) }`;
-      const res = await apiClient.post("/graphql", {
-        query: mutation,
-        variables: { id },
-      });
-      if (res.data.errors) {
-        console.error("Delete errors:", res.data.errors);
-        alert("Failed to delete node. See console for details.");
-        return;
-      }
-      const deletedId = res.data.data.deleteNode;
-      setGraphData((prev) => ({
-        nodes: prev.nodes.filter((n) => n.id !== deletedId),
-        links: prev.links.filter(
-          (l) =>
-            resolveId(l.source) !== deletedId &&
-            resolveId(l.target) !== deletedId
-        ),
-      }));
-      setSelectedNodeId(null);
-      alert(`Deleted node ${deletedId}`);
-    } catch (err) {
-      console.error("Delete failed:", err);
-      alert("Network error while deleting node.");
-    }
-  }
+  const addButton = (size) => (
+    <Button variant="primary" size={size} onClick={() => setOpenDialog("add")}>
+      Add node
+    </Button>
+  );
 
   return (
-    <div className={styles.graphPage}>
+    <div className={styles.page}>
       <Navbar />
-      <GraphComponent data={graphData} onNodeClick={handleNodeClick} />
-      <button
-        className={styles.createNode}
-        onClick={() => setShowAddNodeForm(true)}
-      >
-        Add Node
-      </button>
-
-      {showAddNodeForm && (
-        <div
-          className={styles.overlay}
-          onClick={() => setShowAddNodeForm(false)}
-        >
-          <div className={styles.nodeForm} onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              className={styles.nodeFormClose}
-              onClick={() => setShowAddNodeForm(false)}
-              aria-label="Close"
-            >
-              ×
-            </button>
-            <h3>Add Node</h3>
-            <form onSubmit={handleAddNode}>
-              <label>
-                Title
-                <input
-                  value={newNodeTitle}
-                  onChange={(e) => setNewNodeTitle(e.target.value)}
-                  placeholder="Node title"
-                  required
-                />
-              </label>
-              <label>
-                Content
-                <textarea
-                  value={newNodeNotes}
-                  onChange={(e) => setNewNodeNotes(e.target.value)}
-                  placeholder="Node content"
-                  rows={6}
-                  required
-                />
-              </label>
-              <div style={{ textAlign: "left", marginTop: 8 }}>
-                <strong>Link to existing nodes</strong>
-                <div
-                  style={{ maxHeight: 200, overflowY: "auto", marginTop: 8 }}
-                >
-                  {graphData.nodes.length === 0 && <div>No existing nodes</div>}
-                  {graphData.nodes.length > 0 && (
-                    <select
-                      multiple
-                      value={selectedLinkIds}
-                      onChange={handleSelectChange}
-                      style={{ width: "100%", minHeight: 120 }}
-                      aria-label="Select nodes to link"
-                    >
-                      {graphData.nodes.map((n) => (
-                        <option key={n.id} value={n.id}>
-                          {n.title || n.id}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                  <div style={{ fontSize: 12, color: "#666", marginTop: 6 }}>
-                    Hold Cmd / Ctrl (multi-key) to select multiple nodes.
-                  </div>
-                </div>
-              </div>
-              <div className={styles.nodeFormActions}>
-                <button
-                  type="submit"
-                  className={`${styles.btn} ${styles.primary}`}
-                >
-                  Add
-                </button>
-                <button
-                  type="button"
-                  className={styles.btn}
-                  onClick={() => setShowAddNodeForm(false)}
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          </div>
+      <main className={styles.main}>
+        <div className={styles.toolbar}>
+          <h1 className={styles.title}>Your graph</h1>
+          {hasNodes && addButton("md")}
         </div>
+
+        {notice && (
+          <div className={styles.notice}>
+            <Notice>{notice}</Notice>
+          </div>
+        )}
+
+        {hasNodes ? (
+          <div className={styles.workspace}>
+            <GraphComponent graph={graph} selectedId={selectedId} onSelect={select} />
+            {selected && (
+              <NodePanel
+                node={selected}
+                linked={linkedNodes(graph, selected.id)}
+                onSelect={select}
+                onDelete={() => {
+                  setDeleteError("");
+                  setOpenDialog("delete");
+                }}
+                onClose={closePanel}
+              />
+            )}
+          </div>
+        ) : (
+          <GraphStatus status={status} onRetry={load} action={addButton("lg")} />
+        )}
+      </main>
+
+      {openDialog === "add" && (
+        <AddNodeDialog
+          nodes={graph.nodes}
+          onAdd={handleAdd}
+          onClose={() => setOpenDialog(null)}
+        />
       )}
 
-      {selectedNode && (
-        <div
-          onClick={() => setSelectedNodeId(null)}
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(0,0,0,0.35)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 9999,
-            padding: 20,
-          }}
-        >
-          <div
-            className={authStyles.authFormContainer}
-            onClick={(e) => e.stopPropagation()}
-            style={{ maxWidth: 600, width: "100%", color: "#000" }}
-          >
-            <button
-              onClick={() => setSelectedNodeId(null)}
-              style={{
-                float: "right",
-                border: "none",
-                background: "transparent",
-                fontSize: 20,
-              }}
-              aria-label="Close"
-            >
-              ×
-            </button>
-            <h1 className={authStyles.formTitle} style={{ marginTop: 4 }}>
-              {selectedNode.title || selectedNode.id}
-            </h1>
-            <section style={{ marginTop: 8 }}>
-              <h4 style={{ marginBottom: 6 }}>Notes</h4>
-              <div style={{ whiteSpace: "pre-wrap", color: "#000" }}>
-                {selectedNode.description || "(No notes)"}
-              </div>
-            </section>
-
-            <section
-              style={{
-                marginTop: 18,
-                borderTop: "1px solid #e6e6e6",
-                paddingTop: 12,
-              }}
-            >
-              <h4 style={{ marginBottom: 6 }}>Linked nodes</h4>
-              {selectedNodeLinkedNodes.length === 0 && (
-                <div style={{ marginTop: 6 }}>No linked nodes</div>
-              )}
-              {selectedNodeLinkedNodes.length > 0 && (
-                <ul style={{ marginTop: 8, paddingLeft: 16 }}>
-                  {selectedNodeLinkedNodes.map((ln) => (
-                    <li key={ln.id} style={{ marginBottom: 6 }}>
-                      <button
-                        onClick={() => setSelectedNodeId(ln.id)}
-                        style={{
-                          background: "none",
-                          border: "none",
-                          color: "#0366d6",
-                          cursor: "pointer",
-                          padding: 0,
-                        }}
-                      >
-                        {ln.title || ln.id}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-            <div
-              style={{
-                marginTop: 18,
-                display: "flex",
-                justifyContent: "flex-end",
-                gap: 12,
-              }}
-            >
-              <button
-                onClick={() => setSelectedNodeId(null)}
-                style={{
-                  padding: "10px 16px",
-                  borderRadius: 8,
-                  border: "1px solid #ccc",
-                  background: "#fff",
-                  cursor: "pointer",
-                }}
-              >
-                Close
-              </button>
-              <button
-                onClick={() => handleDeleteNode(selectedNode.id)}
-                style={{
-                  padding: "10px 16px",
-                  borderRadius: 8,
-                  border: "none",
-                  background: "#d9534f",
-                  color: "#fff",
-                  cursor: "pointer",
-                }}
-              >
-                Delete Node
-              </button>
+      {openDialog === "delete" && selected && (
+        <Dialog title="Delete this node?" onClose={() => setOpenDialog(null)}>
+          <p className={styles.confirm}>
+            “{selected.title || "Untitled"}” and its links will be deleted. This
+            cannot be undone.
+          </p>
+          {deleteError && (
+            <div className={styles.deleteError}>
+              <Notice>{deleteError}</Notice>
             </div>
+          )}
+          <div className={dialogStyles.actions}>
+            <Button size="lg" onClick={() => setOpenDialog(null)} disabled={deleting}>
+              Cancel
+            </Button>
+            <Button variant="danger" size="lg" onClick={handleDelete} disabled={deleting}>
+              {deleting ? "Deleting…" : "Delete node"}
+            </Button>
           </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );

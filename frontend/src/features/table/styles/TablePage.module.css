@@ -1,85 +1,124 @@
-/* Simple table styles that match the application's clean card aesthetic */
-.tablePage {
-  min-height: 100vh;
-  background: var(--bg, #fafafa);
-  padding-bottom: 48px;
-}
-
-.content {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 20px;
-  /* vertically center the immediate child content while allowing overflow when needed */
-  min-height: calc(100vh - 120px);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+.page {
+  max-width: var(--page-width);
+  margin-inline: auto;
+  padding: var(--space-8) var(--page-margin) var(--space-16);
+  box-sizing: content-box;
 }
 
 .title {
-  font-size: 1.5rem;
-  margin-bottom: 12px;
-  color: #111;
-}
-
-.tableWrap {
-  background: #fff;
-  border-radius: 12px;
-  border: 1px solid #e8e8e8;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.03);
-  overflow: auto;
+  margin-bottom: var(--space-6);
+  font-size: var(--text-xl);
 }
 
 .table {
   width: 100%;
+  background: var(--surface);
+  border-radius: var(--radius-card);
   border-collapse: collapse;
-  min-width: 720px;
+  table-layout: fixed;
 }
 
 .table th,
 .table td {
-  padding: 12px 16px;
+  padding: var(--space-3) var(--space-4);
+  overflow-wrap: anywhere;
   text-align: left;
   vertical-align: top;
-  border-bottom: 1px solid #f1f1f1;
-  color: #333;
 }
 
-.table thead th {
-  background: transparent;
+.table th:first-child,
+.table td:first-child {
+  padding-left: var(--space-6);
+}
+
+.table th:last-child,
+.table td:last-child {
+  padding-right: var(--space-6);
+}
+
+.table th {
+  padding-block: var(--space-4);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
   font-weight: 600;
-  color: #222;
 }
 
-.notesCell .notesInner {
-  max-height: 90px;
-  overflow: auto;
-  white-space: pre-wrap;
-  color: #222;
+.table td {
+  border-top: 1px solid var(--border);
 }
 
-.idCell {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono",
-    monospace;
-  font-size: 0.85rem;
-  color: #666;
+.table th:nth-child(1) {
+  width: 26%;
 }
 
-.titleCell {
+.table th:nth-child(3) {
+  width: 28%;
+}
+
+.table .id {
+  width: 88px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.name {
   font-weight: 600;
-  color: #111;
 }
 
-.linkedCell {
-  color: #0366d6;
+.notes {
+  display: -webkit-box;
+  max-width: 65ch;
+  overflow: hidden;
+  white-space: pre-line;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
 
-@media (max-width: 880px) {
-  .table {
-    min-width: 600px;
+/* On phones each row becomes one entry in a list. */
+@media (max-width: 599px) {
+  .page {
+    padding-block: var(--space-6) var(--space-8);
   }
-  .content {
-    padding: 12px;
+
+  .table,
+  .table tbody {
+    display: block;
+  }
+
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table tr {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-4);
+  }
+
+  .table tr + tr {
+    border-top: 1px solid var(--border);
+  }
+
+  .table td,
+  .table td:first-child,
+  .table td:last-child {
+    width: auto;
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .table td[data-label] {
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+  }
+
+  .table td[data-label]::before {
+    content: attr(data-label);
   }
 }
