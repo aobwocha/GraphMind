@@ -52,7 +52,7 @@ function GraphPage() {
       select(null);
     } catch (error) {
       console.error("Failed to delete the node:", error);
-      setDeleteError("The node was not deleted. Check your connection and try again.");
+      setDeleteError("The node was not deleted. Try again in a moment.");
     } finally {
       setDeleting(false);
     }
