@@ -1,65 +1,50 @@
-import { useMemo } from "react";
+import { jwtDecode } from "jwt-decode";
+import { Button } from "../../../shared/components/Button";
 import { Navbar } from "../../../shared/components/NavbarComponent";
-import { ACCESS_TOKEN, REFRESH_TOKEN } from "../../../shared/helpers/constants";
-import authStyles from "../../../shared/components/AuthFormComponent.module.css";
+import { ACCESS_TOKEN } from "../../../shared/helpers/constants";
+import { useAuth } from "../../../shared/hooks/useAuth";
+import pageStyles from "../../../shared/styles/page.module.css";
 import styles from "../styles/UserPage.module.css";
 
-function parseJwt(token) {
-  if (!token) return null;
+function readToken() {
   try {
-    const payload = token.split(".")[1];
-    const decoded = atob(payload.replace(/-/g, "+").replace(/_/g, "/"));
-    return JSON.parse(decoded);
-  } catch (e) {
-    return null;
+    return jwtDecode(localStorage.getItem(ACCESS_TOKEN));
+  } catch {
+    return {};
   }
 }
 
 function UserPage() {
-  const access = localStorage.getItem(ACCESS_TOKEN);
-  const refresh = localStorage.getItem(REFRESH_TOKEN);
-
-  const accessPayload = useMemo(() => parseJwt(access), [access]);
-  const refreshPayload = useMemo(() => parseJwt(refresh), [refresh]);
-
-  const username = accessPayload?.sub || accessPayload?.username || "(unknown)";
+  const { user, logout } = useAuth();
+  const { sub, exp } = readToken();
 
   return (
-    <div className={styles.tablePage}>
+    <>
       <Navbar />
-      <main className={styles.content}>
-        <div
-          style={{ display: "flex", justifyContent: "center", width: "100%" }}
-        >
-          <div
-            className={authStyles.authFormContainer}
-            style={{ maxWidth: 720, width: "100%" }}
-          >
-            <h1 className={authStyles.formTitle}>Your Profile</h1>
-
-            {!access && (
-              <div style={{ padding: 12 }}>
-                You are not logged in. Please log in to see your profile.
-              </div>
-            )}
-
-            {access && (
-              <div>
-                <div style={{ marginBottom: 12 }}>
-                  <strong>Username:</strong> {username}
-                </div>
-                <div style={{ marginBottom: 12 }}>
-                  <strong>Access token expires:</strong>{" "}
-                  {accessPayload?.exp
-                    ? new Date(accessPayload.exp * 1000).toLocaleString()
-                    : "unknown"}
-                </div>
-              </div>
-            )}
+      <main className={pageStyles.narrow}>
+        <h1 className={pageStyles.title}>Your profile</h1>
+        <dl className={styles.details}>
+          <div>
+            <dt>Username</dt>
+            <dd>{sub || user?.username || "Unknown"}</dd>
           </div>
-        </div>
+          <div>
+            <dt>Access token expires</dt>
+            <dd>
+              {exp
+                ? new Date(exp * 1000).toLocaleString([], {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })
+                : "Unknown"}
+            </dd>
+          </div>
+        </dl>
+        <Button size="lg" onClick={logout}>
+          Log out
+        </Button>
       </main>
-    </div>
+    </>
   );
 }
 

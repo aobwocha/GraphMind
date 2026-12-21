@@ -1,4 +1,12 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import { ACCESS_TOKEN, REFRESH_TOKEN } from "../helpers/constants";
 
 export const AuthContext = createContext(null);
 
@@ -22,12 +30,14 @@ export function AuthProvider({ children }) {
     localStorage.setItem("token", t); // same key as above
   };
 
-  const logout = () => {
+  const logout = useCallback(() => {
     setUser(null);
     setToken(null);
     localStorage.removeItem("user");
     localStorage.removeItem("token");
-  };
+    localStorage.removeItem(ACCESS_TOKEN);
+    localStorage.removeItem(REFRESH_TOKEN);
+  }, []);
 
   const value = useMemo(
     () => ({
@@ -38,7 +48,7 @@ export function AuthProvider({ children }) {
       login,
       logout,
     }),
-    [user, token, loading]
+    [user, token, loading, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
