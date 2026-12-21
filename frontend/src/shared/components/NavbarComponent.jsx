@@ -1,27 +1,38 @@
-import { NavLink } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
+import { useAuth } from "../hooks/useAuth";
+import { Logo } from "./Logo";
 import styles from "./NavbarComponent.module.css";
 
-const navLinks = [
-  { label: "Graph View", to: "/graphview" },
-  { label: "Table View", to: "/tableview" },
-  { label: "User Profile", to: "/userview" },
+const signedInLinks = [
+  { label: "Graph", to: "/graphview" },
+  { label: "Table", to: "/tableview" },
+  { label: "Profile", to: "/userview" },
+];
+
+const signedOutLinks = [
+  { label: "Log in", to: "/login" },
+  { label: "Register", to: "/register" },
 ];
 
 export const Navbar = () => {
+  const { isAuthorized } = useAuth();
+  const links = isAuthorized ? signedInLinks : signedOutLinks;
+
   return (
-    <header className={styles.navbarHeader}>
-      <nav className={styles.navbar}>
-        <div className={styles.navbarBrand}>
-          <NavLink to="/" className={styles.navbarBrandLink}>
-            GraphMind
-          </NavLink>
-        </div>
-        <ul className={styles.navbarLinks}>
-          {navLinks.map((link) => (
-            <li key={link.label}>
+    <header className={styles.header}>
+      <nav className={styles.navbar} aria-label="Main">
+        <Link to="/" className={styles.brand}>
+          <Logo />
+          <span>GraphMind</span>
+        </Link>
+        <ul className={styles.links}>
+          {links.map((link) => (
+            <li key={link.to}>
               <NavLink
                 to={link.to}
-                className={({ isActive }) => `${isActive ? styles.active : ""}`}
+                className={({ isActive }) =>
+                  `${styles.link} ${isActive ? styles.active : ""}`
+                }
               >
                 {link.label}
               </NavLink>

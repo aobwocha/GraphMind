@@ -1,44 +1,46 @@
 import { useState } from "react";
-import styles from "../styles/AuthFormComponent.module.css";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Button } from "../../../shared/components/Button";
+import { Notice } from "../../../shared/components/Notice";
 import { apiClient } from "../../../shared/helpers/api/client";
 import { ACCESS_TOKEN, REFRESH_TOKEN } from "../../../shared/helpers/constants";
-import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../../shared/hooks/useAuth";
+import formStyles from "../../../shared/styles/form.module.css";
+import pageStyles from "../../../shared/styles/page.module.css";
 
 function AuthFormComponent({ method, route }) {
   const [username, setUserName] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const navigate = useNavigate();
   const location = useLocation();
   const { login } = useAuth();
 
-  const methodName = method === "login" ? "Login" : "Register";
+  const isLogin = method === "login";
   const from = location.state?.from?.pathname || "/graphview";
 
   async function handleSubmit(event) {
     event.preventDefault();
     setLoading(true);
+    setError("");
 
     try {
       const res = await apiClient.post(route, { username, password });
 
-      if (method === "login" && res.status === 200) {
+      if (isLogin) {
         localStorage.setItem(ACCESS_TOKEN, res.data.accessToken);
         localStorage.setItem(REFRESH_TOKEN, res.data.refreshToken);
-
-        const user = { username };
-        login(user, res.data.accessToken);
-
+        login({ username }, res.data.accessToken);
         navigate(from, { replace: true });
-      } else if (method === "register" && res.status === 200) {
-        navigate("/login");
+      } else {
+        navigate("/login", { state: { registered: true } });
       }
-    } catch (error) {
-      alert(
-        error.response?.data?.message ||
-          error.response?.data?.error ||
-          "Authentication failed"
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          err.response?.data?.error ||
+          "GraphMind could not reach the server. Check your connection and try again."
       );
     } finally {
       setLoading(false);
@@ -46,18 +48,26 @@ function AuthFormComponent({ method, route }) {
   }
 
   return (
-    <div className={styles.authFormContainer}>
-      <h1 className={styles.formTitle}>{methodName}</h1>
+    <main className={pageStyles.narrow}>
+      <h1 className={pageStyles.title}>
+        {isLogin ? "Log in" : "Create an account"}
+      </h1>
 
-      <form className={styles.authForm} onSubmit={handleSubmit}>
-        <div className={styles.formGroup}>
-          <label className={styles.formLabel} htmlFor="username">
+      {location.state?.registered && !error && (
+        <Notice kind="success">Account created. You can log in now.</Notice>
+      )}
+
+      <form className={formStyles.form} onSubmit={handleSubmit}>
+        <div className={formStyles.field}>
+          <label className={formStyles.label} htmlFor="username">
             Username
           </label>
           <input
             id="username"
-            className={styles.formInput}
+            className={formStyles.input}
             type="text"
+            autoComplete="username"
+            autoCapitalize="none"
             value={username}
             onChange={(e) => setUserName(e.target.value)}
             required
@@ -65,14 +75,15 @@ function AuthFormComponent({ method, route }) {
           />
         </div>
 
-        <div className={styles.formGroup}>
-          <label className={styles.formLabel} htmlFor="password">
+        <div className={formStyles.field}>
+          <label className={formStyles.label} htmlFor="password">
             Password
           </label>
           <input
             id="password"
-            className={styles.formInput}
+            className={formStyles.input}
             type="password"
+            autoComplete={isLogin ? "current-password" : "new-password"}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
@@ -80,26 +91,26 @@ function AuthFormComponent({ method, route }) {
           />
         </div>
 
-        <div className={styles.formButtons}>
-          <button
-            type="button"
-            className={`${styles.formButton} ${styles.cancelButton}`}
-            onClick={() => navigate("/")}
-            disabled={loading}
-          >
-            Cancel
-          </button>
+        {error && <Notice>{error}</Notice>}
 
-          <button
-            className={styles.formButton}
-            type="submit"
-            disabled={loading}
-          >
-            {loading ? "Processing..." : methodName}
-          </button>
-        </div>
+        <Button variant="primary" size="lg" type="submit" disabled={loading}>
+          {loading
+            ? isLogin
+              ? "Logging in…"
+              : "Creating account…"
+            : isLogin
+              ? "Log in"
+              : "Create account"}
+        </Button>
       </form>
-    </div>
+
+      <p className={pageStyles.lead}>
+        {isLogin ? "New to GraphMind? " : "Already have an account? "}
+        <Link to={isLogin ? "/register" : "/login"}>
+          {isLogin ? "Create an account" : "Log in"}
+        </Link>
+      </p>
+    </main>
   );
 }
 

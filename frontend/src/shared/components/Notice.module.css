@@ -1,0 +1,21 @@
+.notice {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+}
+
+.notice svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.error {
+  background: var(--error-subtle);
+  color: var(--error-hover);
+}
+
+.success {
+  background: var(--success-subtle);
+  color: var(--success);
+}
