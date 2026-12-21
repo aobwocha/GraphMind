@@ -92,7 +92,7 @@ public class AuthController {
     @PostMapping("/refresh")
     /**
      * Refreshes the access token using a valid refresh token.
-     * @param request Map containing "refreshToken" and "username"
+     * @param request Map containing "refreshToken"
      * @return JSON with new access token or error message
      */
     public ResponseEntity<?> refresh(@RequestBody Map<String, String> request) {
@@ -102,9 +102,9 @@ public class AuthController {
             return ResponseEntity.status(401).body(Map.of("error", "Missing refresh token"));
         }
 
-        final String username = jwtUtil.extractClaim(refreshToken, "sub");
+        final String username = jwtUtil.getRefreshTokenUsername(refreshToken);
 
-        if (refreshToken == null || !jwtUtil.isTokenValid(refreshToken, username)) {
+        if (username == null) {
             return ResponseEntity.status(401).body(Map.of("error", "Invalid refresh token"));
         }
 
