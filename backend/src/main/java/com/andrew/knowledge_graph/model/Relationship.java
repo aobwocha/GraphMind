@@ -12,6 +12,7 @@ public class Relationship {
     @Enumerated(EnumType.STRING)
     private RelationshipType type;
 
+    @Column(columnDefinition = "text")
     private String notes;
 
     private Long fromNodeId;
