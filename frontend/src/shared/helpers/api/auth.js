@@ -15,10 +15,3 @@ export async function register(email, password) {
   });
   return response.data;
 }
-
-export async function refreshToken(refreshToken) {
-  const response = await apiClient.post("/api/auth/refresh/", {
-    refresh: refreshToken,
-  });
-  return response.data;
-}
