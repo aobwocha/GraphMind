@@ -109,6 +109,9 @@ const Graph = ({ data, onNodeClick }) => {
       node.attr("transform", (d) => `translate(${d.x}, ${d.y})`);
     });
 
+    // The cleanup below stops the simulation, so each data change must start it again.
+    simulation.alpha(1).restart();
+
     return () => simulation.stop();
   }, [data]);
 
