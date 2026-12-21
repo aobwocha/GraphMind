@@ -34,7 +34,7 @@ export function AddNodeDialog({ nodes, onAdd, onClose }) {
       await onAdd({ title, description, linkIds });
     } catch (err) {
       console.error("Failed to add the node:", err);
-      setError("The node was not added. Check your connection and try again.");
+      setError("The node was not added. Try again in a moment.");
       setSaving(false);
     }
   }
@@ -51,6 +51,7 @@ export function AddNodeDialog({ nodes, onAdd, onClose }) {
             className={formStyles.input}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
+            maxLength={255}
             required
           />
         </div>
