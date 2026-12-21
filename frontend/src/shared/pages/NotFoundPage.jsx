@@ -1,9 +1,21 @@
+import { Button } from "../components/Button";
+import { Navbar } from "../components/NavbarComponent";
+import styles from "../styles/page.module.css";
+
 function NotFoundPage() {
   return (
-    <div style={{ textAlign: "center", marginTop: "50px" }}>
-      <h1>404 - Page Not Found</h1>
-      <p>The page you are looking for does not exist.</p>
-    </div>
+    <>
+      <Navbar />
+      <main className={styles.narrow}>
+        <h1 className={styles.title}>Page not found</h1>
+        <p className={styles.lead}>
+          This address does not match any page in GraphMind.
+        </p>
+        <Button variant="primary" size="lg" to="/">
+          Go to the home page
+        </Button>
+      </main>
+    </>
   );
 }
 

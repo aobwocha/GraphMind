@@ -1,0 +1,31 @@
+/* Layout for pages with a single short column. */
+.narrow {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-6);
+  max-width: 448px;
+  margin-inline: auto;
+  padding: var(--space-16) var(--page-margin);
+  box-sizing: content-box;
+}
+
+.narrow > form,
+.narrow > dl,
+.narrow > [role] {
+  width: 100%;
+}
+
+.title {
+  font-size: var(--text-3xl);
+  letter-spacing: -0.01em;
+}
+
+.lead {
+  color: var(--text-secondary);
+}
+
+@media (max-width: 599px) {
+  .narrow {
+    padding-block: var(--space-8);
+  }
+}

@@ -1,81 +1,82 @@
-/*
-  This is the main container that centers everything on the page.
-  It uses flexbox to align all children vertically and horizontally.
-*/
-.homepageContainer {
-  display: flex;
-  flex-direction: column;
+.home {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   align-items: center;
-  justify-content: center;
-  text-align: center;
-  min-height: calc(100vh - 80px);
-  padding: 20px;
+  gap: var(--space-16);
+  max-width: var(--page-width);
+  min-height: calc(100dvh - var(--navbar-height) - var(--space-12) - var(--space-24));
+  margin-inline: auto;
+  padding: var(--space-12) var(--page-margin) var(--space-24);
+  box-sizing: content-box;
 }
 
-/*
-  Styles for the SVG logo.
-  Sets a fixed size and adds space below it.
-*/
-.homepageLogo {
-  width: 260px;
-  height: 260px;
-  margin-bottom: 2rem;
+.title {
+  font-size: var(--text-4xl);
+  letter-spacing: -0.02em;
 }
 
-/*
-  Styles for the main title.
-*/
-.homepageTitle {
-  font-size: 2.8rem;
-  font-weight: 600;
-  color: #212529;
-  margin-bottom: 0.5rem;
+.subtitle {
+  max-width: 45ch;
+  margin-top: var(--space-4);
+  color: var(--text-secondary);
+  font-size: var(--text-lg);
 }
 
-/*
-  Styles for the subtitle.
-*/
-.homepageSubtitle {
-  font-size: 1.2rem;
-  color: #6c757d;
-  margin-bottom: 2.5rem;
-}
-
-/*
-  This container holds the two buttons and adds space between them.
-*/
-.homepageActions {
+.actions {
   display: flex;
-  gap: 1rem;
+  gap: var(--space-3);
+  margin-top: var(--space-8);
 }
 
-/*
-  Shared styles for both buttons.
-  This includes padding, border-radius for the pill shape, and font styles.
-*/
-.btn {
-  padding: 12px 32px;
-  border: none;
-  border-radius: 50px;
-  font-size: 1rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease-in-out;
+.sample {
+  width: 100%;
 }
 
-/*
-  Specific styles for the button colors.
-  Both buttons share the same background color in this design.
-*/
-.btnPrimary,
-.btnSecondary {
-  background: #2781ad; /* Changed from background-color */
-  color: white;
+.sample line {
+  stroke: var(--link);
+  stroke-width: 1.5;
 }
-/*
-  A subtle hover effect that lifts the button slightly and adds a shadow.
-*/
-.btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+
+.sample path {
+  fill: var(--node);
+}
+
+.sample text {
+  fill: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  text-anchor: middle;
+  /* Keeps the label readable where a link passes behind it. */
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 5px;
+}
+
+@media (max-width: 899px) {
+  .home {
+    grid-template-columns: 1fr;
+    align-content: start;
+    gap: var(--space-12);
+    min-height: 0;
+    padding-bottom: var(--space-12);
+  }
+
+  .sample {
+    max-width: 440px;
+    margin-inline: auto;
+  }
+}
+
+@media (max-width: 599px) {
+  .home {
+    padding-top: var(--space-8);
+  }
+
+  .title {
+    font-size: var(--text-3xl);
+  }
+
+  .actions {
+    display: grid;
+  }
 }

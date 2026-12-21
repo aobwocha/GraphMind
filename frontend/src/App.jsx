@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { useAuthContext } from "./shared/context/AuthContext";
 import ProtectedRoute from "./shared/components/ProtectedRoute";
@@ -10,19 +11,21 @@ import NotFoundPage from "./shared/pages/NotFoundPage";
 import UserPage from "./features/user/pages/UserPage";
 
 function Logout() {
-  localStorage.clear();
-  return <Navigate to="/login" />;
+  const { logout } = useAuthContext();
+  useEffect(() => logout(), [logout]);
+  return <Navigate to="/login" replace />;
 }
 
 function RegisterAndLogout() {
-  localStorage.clear();
+  const { logout } = useAuthContext();
+  useEffect(() => logout(), [logout]);
   return <RegisterPage />;
 }
 
 function App() {
-  const { isAuthorized, loading } = useAuthContext();
+  const { loading } = useAuthContext();
 
-  if (loading) return <div>Loading...</div>;
+  if (loading) return null;
 
   return (
     <BrowserRouter>

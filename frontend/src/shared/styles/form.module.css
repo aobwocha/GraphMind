@@ -1,0 +1,36 @@
+.form {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.field {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.label {
+  font-weight: 600;
+}
+
+.input {
+  width: 100%;
+  min-height: var(--control-height-lg);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+  color: var(--text);
+}
+
+.input:hover {
+  border-color: var(--text-secondary);
+}
+
+.input:disabled {
+  background: var(--surface-hover);
+  color: var(--text-secondary);
+}
+
+.input::placeholder {
+  color: var(--text-secondary);
+}
