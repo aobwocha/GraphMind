@@ -42,7 +42,7 @@ function HomePage() {
     <>
       <Navbar />
       <main className={styles.home}>
-        <div className={styles.intro}>
+        <div>
           <h1 className={styles.title}>Open the hood to your brain</h1>
           <p className={styles.subtitle}>
             Write down your ideas, link the ones that relate, and explore how
