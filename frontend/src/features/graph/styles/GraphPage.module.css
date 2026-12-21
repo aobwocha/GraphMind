@@ -1,85 +1,55 @@
-.graphPage {
-  color: white;
+.page {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
 }
 
-.createNode {
-  position: absolute;
-  bottom: 20px;
-  right: 20px;
-  z-index: 1000;
-  padding: 10px 15px;
-  background-color: #45a049;
-  color: white;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
+.main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
-.overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.45);
+.toolbar {
   display: flex;
   align-items: center;
-  justify-content: center;
-  z-index: 1100;
-}
-
-.nodeForm {
-  background: #ffffff;
-  color: #111;
-  width: 420px;
-  max-width: 90%;
-  border-radius: 10px;
-  padding: 20px;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
-  position: relative;
-  box-sizing: border-box;
-}
-
-.nodeFormClose {
-  position: absolute;
-  top: 8px;
-  right: 10px;
-  background: transparent;
-  border: none;
-  font-size: 22px;
-  line-height: 1;
-  cursor: pointer;
-  color: #666;
-}
-
-.nodeForm input,
-.nodeForm textarea {
+  justify-content: space-between;
+  gap: var(--space-4);
   width: 100%;
-  box-sizing: border-box;
-  padding: 10px;
-  margin-top: 8px;
-  margin-bottom: 14px;
-  border: 1px solid #ddd;
-  border-radius: 6px;
-  font-size: 14px;
-  background: #fff;
-  color: #111;
+  max-width: calc(var(--page-width) + 2 * var(--page-margin));
+  margin-inline: auto;
+  padding: var(--space-4) var(--page-margin);
 }
 
-.nodeFormActions {
-  display: flex;
-  gap: 10px;
-  justify-content: flex-end;
-  margin-top: 8px;
+.title {
+  font-size: var(--text-xl);
 }
 
-.btn {
-  padding: 8px 12px;
-  border-radius: 6px;
-  border: 1px solid #ccc;
-  background: #f4f4f4;
-  cursor: pointer;
+.notice {
+  width: 100%;
+  max-width: calc(var(--page-width) + 2 * var(--page-margin));
+  margin-inline: auto;
+  padding: 0 var(--page-margin) var(--space-4);
 }
 
-.btn.primary {
-  background: gray;
-  color: #091426;
-  border: none;
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.confirm {
+  overflow-wrap: anywhere;
+}
+
+.deleteError {
+  margin-top: var(--space-6);
+}
+
+@media (max-width: 767px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
 }
